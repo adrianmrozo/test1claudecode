@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Talking Tom - Browser Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 500px;
+            height: 100vh;
+            margin: 0 auto;
+            position: relative;
+            background: linear-gradient(180deg, #87CEEB 0%, #98D8C8 50%, #7B68EE 100%);
+            overflow: hidden;
+        }
+
+        /* Room Background */
+        .room {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg,
+                #FFE4B5 0%,
+                #FFDAB9 30%,
+                #DEB887 70%,
+                #D2691E 100%);
+        }
+
+        .window {
+            position: absolute;
+            top: 5%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150px;
+            height: 120px;
+            background: linear-gradient(180deg, #87CEEB 0%, #ADD8E6 100%);
+            border: 15px solid #8B4513;
+            border-radius: 10px;
+        }
+
+        .window::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 8px;
+            background: #8B4513;
+            transform: translateY(-50%);
+        }
+
+        .window::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 8px;
+            background: #8B4513;
+            transform: translateX(-50%);
+        }
+
+        .floor {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 25%;
+            background: repeating-linear-gradient(
+                90deg,
+                #DEB887 0px,
+                #DEB887 50px,
+                #D2B48C 50px,
+                #D2B48C 100px
+            );
+        }
+
+        /* Status Bars */
+        .status-container {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            z-index: 100;
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(0,0,0,0.5);
+            padding: 8px 12px;
+            border-radius: 20px;
+        }
+
+        .status-icon {
+            font-size: 20px;
+        }
+
+        .bar-container {
+            width: 80px;
+            height: 12px;
+            background: #333;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+            border-radius: 6px;
+        }
+
+        .happiness-fill {
+            background: linear-gradient(90deg, #ff6b6b, #ffd93d);
+        }
+
+        .hunger-fill {
+            background: linear-gradient(90deg, #4ecdc4, #45b7aa);
+        }
+
+        .energy-fill {
+            background: linear-gradient(90deg, #a855f7, #7c3aed);
+        }
+
+        /* Tom Character */
+        .tom-container {
+            position: absolute;
+            bottom: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+
+        .tom-container.pet-animation {
+            animation: petReact 0.3s ease;
+        }
+
+        .tom-container.poke-animation {
+            animation: pokeReact 0.5s ease;
+        }
+
+        .tom-container.happy-dance {
+            animation: happyDance 0.5s ease infinite;
+        }
+
+        @keyframes petReact {
+            0%, 100% { transform: translateX(-50%) scale(1); }
+            50% { transform: translateX(-50%) scale(1.05); }
+        }
+
+        @keyframes pokeReact {
+            0%, 100% { transform: translateX(-50%) rotate(0deg); }
+            25% { transform: translateX(-50%) rotate(-10deg); }
+            75% { transform: translateX(-50%) rotate(10deg); }
+        }
+
+        @keyframes happyDance {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(-10px); }
+        }
+
+        /* Tom Body Parts */
+        .tom {
+            position: relative;
+            width: 200px;
+            height: 350px;
+        }
+
+        /* Body */
+        .body {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 140px;
+            height: 180px;
+            background: linear-gradient(180deg, #6B7B8C 0%, #5A6A7A 100%);
+            border-radius: 70px 70px 50px 50px;
+        }
+
+        .belly {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 120px;
+            background: linear-gradient(180deg, #E8E8E8 0%, #D0D0D0 100%);
+            border-radius: 50px 50px 40px 40px;
+        }
+
+        /* Head */
+        .head {
+            position: absolute;
+            bottom: 160px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 160px;
+            height: 150px;
+            background: linear-gradient(180deg, #7B8B9C 0%, #6B7B8C 100%);
+            border-radius: 80px 80px 60px 60px;
+            z-index: 10;
+        }
+
+        .face {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 130px;
+            height: 100px;
+            background: linear-gradient(180deg, #F0F0F0 0%, #E0E0E0 100%);
+            border-radius: 65px 65px 50px 50px;
+        }
+
+        /* Ears */
+        .ear {
+            position: absolute;
+            top: -20px;
+            width: 50px;
+            height: 60px;
+            background: linear-gradient(180deg, #7B8B9C 0%, #6B7B8C 100%);
+            border-radius: 25px 25px 10px 10px;
+        }
+
+        .ear-left {
+            left: 15px;
+            transform: rotate(-15deg);
+        }
+
+        .ear-right {
+            right: 15px;
+            transform: rotate(15deg);
+        }
+
+        .ear-inner {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 25px;
+            height: 35px;
+            background: linear-gradient(180deg, #FFB6C1 0%, #FFA0B0 100%);
+            border-radius: 12px 12px 5px 5px;
+        }
+
+        /* Eyes */
+        .eyes {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 30px;
+        }
+
+        .eye {
+            width: 35px;
+            height: 40px;
+            background: white;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pupil {
+            position: absolute;
+            width: 20px;
+            height: 25px;
+            background: #2C3E50;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            transition: all 0.1s ease;
+        }
+
+        .pupil::after {
+            content: '';
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: white;
+            border-radius: 50%;
+            top: 5px;
+            right: 3px;
+        }
+
+        .eye.blink .pupil {
+            height: 3px;
+        }
+
+        .eye.closed {
+            height: 5px;
+            background: #2C3E50;
+        }
+
+        .eye.closed .pupil {
+            display: none;
+        }
+
+        /* Nose */
+        .nose {
+            position: absolute;
+            top: 55px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 15px;
+            background: linear-gradient(180deg, #4A4A4A 0%, #333 100%);
+            border-radius: 50% 50% 40% 40%;
+        }
+
+        /* Mouth */
+        .mouth {
+            position: absolute;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 20px;
+            overflow: hidden;
+        }
+
+        .mouth-closed {
+            width: 30px;
+            height: 8px;
+            background: transparent;
+            border-bottom: 3px solid #4A4A4A;
+            border-radius: 0 0 15px 15px;
+            margin: 0 auto;
+        }
+
+        .mouth-open {
+            display: none;
+            width: 40px;
+            height: 30px;
+            background: #8B0000;
+            border-radius: 5px 5px 20px 20px;
+            position: relative;
+        }
+
+        .mouth.speaking .mouth-closed {
+            display: none;
+        }
+
+        .mouth.speaking .mouth-open {
+            display: block;
+            animation: speak 0.15s ease infinite;
+        }
+
+        .mouth.eating .mouth-closed {
+            display: none;
+        }
+
+        .mouth.eating .mouth-open {
+            display: block;
+            animation: eat 0.3s ease infinite;
+        }
+
+        @keyframes speak {
+            0%, 100% { height: 20px; }
+            50% { height: 35px; }
+        }
+
+        @keyframes eat {
+            0%, 100% { height: 15px; width: 35px; }
+            50% { height: 25px; width: 40px; }
+        }
+
+        .tongue {
+            position: absolute;
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 15px;
+            background: #FF6B6B;
+            border-radius: 50%;
+        }
+
+        /* Whiskers */
+        .whiskers {
+            position: absolute;
+            top: 60px;
+            width: 100%;
+        }
+
+        .whisker {
+            position: absolute;
+            width: 40px;
+            height: 2px;
+            background: #4A4A4A;
+        }
+
+        .whisker-left-1 { left: 5px; top: 0; transform: rotate(-10deg); }
+        .whisker-left-2 { left: 0; top: 10px; transform: rotate(0deg); }
+        .whisker-left-3 { left: 5px; top: 20px; transform: rotate(10deg); }
+        .whisker-right-1 { right: 5px; top: 0; transform: rotate(10deg); }
+        .whisker-right-2 { right: 0; top: 10px; transform: rotate(0deg); }
+        .whisker-right-3 { right: 5px; top: 20px; transform: rotate(-10deg); }
+
+        /* Arms */
+        .arm {
+            position: absolute;
+            bottom: 80px;
+            width: 35px;
+            height: 80px;
+            background: linear-gradient(180deg, #6B7B8C 0%, #5A6A7A 100%);
+            border-radius: 20px;
+        }
+
+        .arm-left {
+            left: -10px;
+            transform: rotate(20deg);
+            transform-origin: top center;
+        }
+
+        .arm-right {
+            right: -10px;
+            transform: rotate(-20deg);
+            transform-origin: top center;
+        }
+
+        .arm.wave {
+            animation: wave 0.5s ease infinite;
+        }
+
+        @keyframes wave {
+            0%, 100% { transform: rotate(-20deg); }
+            50% { transform: rotate(-60deg); }
+        }
+
+        /* Legs */
+        .leg {
+            position: absolute;
+            bottom: -30px;
+            width: 45px;
+            height: 50px;
+            background: linear-gradient(180deg, #6B7B8C 0%, #5A6A7A 100%);
+            border-radius: 20px 20px 25px 25px;
+        }
+
+        .leg-left {
+            left: 20px;
+        }
+
+        .leg-right {
+            right: 20px;
+        }
+
+        /* Tail */
+        .tail {
+            position: absolute;
+            bottom: 50px;
+            right: -40px;
+            width: 60px;
+            height: 20px;
+            background: linear-gradient(90deg, #6B7B8C 0%, #5A6A7A 100%);
+            border-radius: 10px 20px 20px 10px;
+            transform-origin: left center;
+            animation: tailWag 1s ease infinite;
+        }
+
+        @keyframes tailWag {
+            0%, 100% { transform: rotate(-10deg); }
+            50% { transform: rotate(10deg); }
+        }
+
+        /* Emotion overlays */
+        .emotion-hearts {
+            position: absolute;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: none;
+        }
+
+        .emotion-hearts.show {
+            display: block;
+            animation: floatUp 1s ease forwards;
+        }
+
+        .heart {
+            font-size: 30px;
+            color: #FF6B9D;
+            animation: heartPop 0.5s ease;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-50px); }
+        }
+
+        @keyframes heartPop {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+
+        .emotion-angry {
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 40px;
+            display: none;
+        }
+
+        .emotion-angry.show {
+            display: block;
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(-50%) rotate(0); }
+            25% { transform: translateX(-50%) rotate(-15deg); }
+            75% { transform: translateX(-50%) rotate(15deg); }
+        }
+
+        .sleepy-z {
+            position: absolute;
+            top: -20px;
+            right: -20px;
+            font-size: 30px;
+            display: none;
+        }
+
+        .sleepy-z.show {
+            display: block;
+            animation: zzz 1s ease infinite;
+        }
+
+        @keyframes zzz {
+            0% { opacity: 0; transform: translateY(0) scale(0.5); }
+            50% { opacity: 1; transform: translateY(-20px) scale(1); }
+            100% { opacity: 0; transform: translateY(-40px) scale(0.5); }
+        }
+
+        /* Control Buttons */
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            z-index: 100;
+        }
+
+        .control-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .control-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-talk {
+            background: linear-gradient(135deg, #FF6B6B, #EE5A5A);
+            color: white;
+        }
+
+        .btn-feed {
+            background: linear-gradient(135deg, #4ECDC4, #3DBDB5);
+            color: white;
+        }
+
+        .btn-pet {
+            background: linear-gradient(135deg, #FFD93D, #F5CB2C);
+            color: white;
+        }
+
+        .btn-poke {
+            background: linear-gradient(135deg, #A855F7, #9333EA);
+            color: white;
+        }
+
+        .btn-sleep {
+            background: linear-gradient(135deg, #6366F1, #4F46E5);
+            color: white;
+        }
+
+        .btn-game {
+            background: linear-gradient(135deg, #22C55E, #16A34A);
+            color: white;
+        }
+
+        /* Speech Bubble */
+        .speech-bubble {
+            position: absolute;
+            top: 10%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 15px 25px;
+            border-radius: 20px;
+            max-width: 80%;
+            text-align: center;
+            font-size: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            display: none;
+            z-index: 200;
+        }
+
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 15px solid transparent;
+            border-top-color: white;
+            border-bottom: none;
+        }
+
+        .speech-bubble.show {
+            display: block;
+            animation: popIn 0.3s ease;
+        }
+
+        @keyframes popIn {
+            0% { transform: translateX(-50%) scale(0); }
+            100% { transform: translateX(-50%) scale(1); }
+        }
+
+        /* Recording indicator */
+        .recording-indicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100px;
+            height: 100px;
+            background: rgba(255, 0, 0, 0.8);
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            color: white;
+            z-index: 300;
+            animation: pulse 1s ease infinite;
+        }
+
+        .recording-indicator.show {
+            display: flex;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+            50% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+        }
+
+        /* Food Animation */
+        .food-item {
+            position: absolute;
+            font-size: 50px;
+            z-index: 150;
+            display: none;
+        }
+
+        .food-item.dropping {
+            display: block;
+            animation: dropFood 1s ease forwards;
+        }
+
+        @keyframes dropFood {
+            0% { top: 20%; opacity: 1; }
+            100% { top: 55%; opacity: 0; }
+        }
+
+        /* Mini Game Modal */
+        .game-modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+        }
+
+        .game-modal.show {
+            display: flex;
+        }
+
+        .game-title {
+            color: white;
+            font-size: 28px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .game-area {
+            width: 90%;
+            max-width: 400px;
+            height: 300px;
+            background: #1a1a2e;
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+            border: 3px solid #4ECDC4;
+        }
+
+        .game-score {
+            color: white;
+            font-size: 24px;
+            margin: 15px 0;
+        }
+
+        .close-game {
+            padding: 12px 30px;
+            font-size: 18px;
+            background: #FF6B6B;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        /* Whack-a-mole game */
+        .mole-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 10px;
+            padding: 20px;
+            height: 100%;
+        }
+
+        .mole-hole {
+            background: #3d3d5c;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            cursor: pointer;
+            transition: all 0.1s ease;
+        }
+
+        .mole-hole:hover {
+            background: #4d4d6c;
+        }
+
+        .mole-hole.active {
+            background: #8B4513;
+        }
+
+        .mole-hole.hit {
+            animation: hitMole 0.3s ease;
+        }
+
+        @keyframes hitMole {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(0.8); }
+        }
+
+        /* Instructions */
+        .instructions {
+            position: absolute;
+            bottom: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 15px;
+            font-size: 12px;
+            text-align: center;
+            z-index: 50;
+        }
+
+        /* Coin display */
+        .coin-display {
+            position: absolute;
+            top: 60px;
+            right: 10px;
+            background: rgba(0,0,0,0.5);
+            padding: 8px 15px;
+            border-radius: 20px;
+            color: gold;
+            font-size: 18px;
+            font-weight: bold;
+            z-index: 100;
+        }
+
+        /* Reaction text */
+        .reaction-text {
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 24px;
+            font-weight: bold;
+            color: #FF6B6B;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            display: none;
+            z-index: 200;
+        }
+
+        .reaction-text.show {
+            display: block;
+            animation: reactionPop 1s ease forwards;
+        }
+
+        @keyframes reactionPop {
+            0% { opacity: 0; transform: translateX(-50%) scale(0.5); }
+            20% { opacity: 1; transform: translateX(-50%) scale(1.2); }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-30px) scale(1); }
+        }
+
+        /* Eyebrows for expressions */
+        .eyebrows {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 50px;
+        }
+
+        .eyebrow {
+            width: 25px;
+            height: 6px;
+            background: #4A4A4A;
+            border-radius: 3px;
+            transition: all 0.2s ease;
+        }
+
+        .eyebrow-left {
+            transform: rotate(-5deg);
+        }
+
+        .eyebrow-right {
+            transform: rotate(5deg);
+        }
+
+        .face.angry .eyebrow-left {
+            transform: rotate(20deg) translateY(5px);
+        }
+
+        .face.angry .eyebrow-right {
+            transform: rotate(-20deg) translateY(5px);
+        }
+
+        .face.sad .eyebrow-left {
+            transform: rotate(-20deg) translateY(5px);
+        }
+
+        .face.sad .eyebrow-right {
+            transform: rotate(20deg) translateY(5px);
+        }
+
+        /* Blush */
+        .blush {
+            position: absolute;
+            top: 50px;
+            width: 20px;
+            height: 10px;
+            background: rgba(255, 150, 150, 0.6);
+            border-radius: 50%;
+            display: none;
+        }
+
+        .blush-left {
+            left: 15px;
+        }
+
+        .blush-right {
+            right: 15px;
+        }
+
+        .face.happy .blush {
+            display: block;
+        }
+
+        /* Tears for sad */
+        .tear {
+            position: absolute;
+            top: 50px;
+            width: 8px;
+            height: 12px;
+            background: #87CEEB;
+            border-radius: 50% 50% 50% 50%;
+            display: none;
+        }
+
+        .tear-left {
+            left: 30px;
+        }
+
+        .tear-right {
+            right: 30px;
+        }
+
+        .face.sad .tear {
+            display: block;
+            animation: tearDrop 1s ease infinite;
+        }
+
+        @keyframes tearDrop {
+            0% { opacity: 0; transform: translateY(0); }
+            50% { opacity: 1; }
+            100% { opacity: 0; transform: translateY(30px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Room Background -->
+        <div class="room">
+            <div class="window"></div>
+            <div class="floor"></div>
+        </div>
+
+        <!-- Status Bars -->
+        <div class="status-container">
+            <div class="status-bar">
+                <span class="status-icon">😊</span>
+                <div class="bar-container">
+                    <div class="bar-fill happiness-fill" id="happinessBar" style="width: 100%"></div>
+                </div>
+            </div>
+            <div class="status-bar">
+                <span class="status-icon">🍖</span>
+                <div class="bar-container">
+                    <div class="bar-fill hunger-fill" id="hungerBar" style="width: 100%"></div>
+                </div>
+            </div>
+            <div class="status-bar">
+                <span class="status-icon">⚡</span>
+                <div class="bar-container">
+                    <div class="bar-fill energy-fill" id="energyBar" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Coin Display -->
+        <div class="coin-display">🪙 <span id="coinCount">0</span></div>
+
+        <!-- Speech Bubble -->
+        <div class="speech-bubble" id="speechBubble"></div>
+
+        <!-- Recording Indicator -->
+        <div class="recording-indicator" id="recordingIndicator">🎤</div>
+
+        <!-- Food Item -->
+        <div class="food-item" id="foodItem">🍕</div>
+
+        <!-- Reaction Text -->
+        <div class="reaction-text" id="reactionText"></div>
+
+        <!-- Tom Character -->
+        <div class="tom-container" id="tomContainer">
+            <div class="tom" id="tom">
+                <!-- Emotion Indicators -->
+                <div class="emotion-hearts" id="emotionHearts">
+                    <span class="heart">❤️</span>
+                </div>
+                <div class="emotion-angry" id="emotionAngry">😤</div>
+                <div class="sleepy-z" id="sleepyZ">💤</div>
+
+                <!-- Head -->
+                <div class="head">
+                    <div class="ear ear-left">
+                        <div class="ear-inner"></div>
+                    </div>
+                    <div class="ear ear-right">
+                        <div class="ear-inner"></div>
+                    </div>
+
+                    <div class="face" id="face">
+                        <div class="eyebrows">
+                            <div class="eyebrow eyebrow-left"></div>
+                            <div class="eyebrow eyebrow-right"></div>
+                        </div>
+                        <div class="eyes">
+                            <div class="eye" id="eyeLeft">
+                                <div class="pupil" id="pupilLeft"></div>
+                            </div>
+                            <div class="eye" id="eyeRight">
+                                <div class="pupil" id="pupilRight"></div>
+                            </div>
+                        </div>
+                        <div class="blush blush-left"></div>
+                        <div class="blush blush-right"></div>
+                        <div class="tear tear-left"></div>
+                        <div class="tear tear-right"></div>
+                        <div class="nose"></div>
+                        <div class="mouth" id="mouth">
+                            <div class="mouth-closed"></div>
+                            <div class="mouth-open">
+                                <div class="tongue"></div>
+                            </div>
+                        </div>
+                        <div class="whiskers">
+                            <div class="whisker whisker-left-1"></div>
+                            <div class="whisker whisker-left-2"></div>
+                            <div class="whisker whisker-left-3"></div>
+                            <div class="whisker whisker-right-1"></div>
+                            <div class="whisker whisker-right-2"></div>
+                            <div class="whisker whisker-right-3"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Body -->
+                <div class="body">
+                    <div class="belly"></div>
+                    <div class="arm arm-left" id="armLeft"></div>
+                    <div class="arm arm-right" id="armRight"></div>
+                    <div class="leg leg-left"></div>
+                    <div class="leg leg-right"></div>
+                    <div class="tail"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Instructions -->
+        <div class="instructions">
+            Click buttons below or click Tom directly to interact!
+        </div>
+
+        <!-- Control Buttons -->
+        <div class="controls">
+            <button class="control-btn btn-talk" id="btnTalk" title="Talk to Tom">🎤</button>
+            <button class="control-btn btn-feed" id="btnFeed" title="Feed Tom">🍕</button>
+            <button class="control-btn btn-pet" id="btnPet" title="Pet Tom">✋</button>
+            <button class="control-btn btn-poke" id="btnPoke" title="Poke Tom">👆</button>
+            <button class="control-btn btn-sleep" id="btnSleep" title="Let Tom Sleep">😴</button>
+            <button class="control-btn btn-game" id="btnGame" title="Play Game">🎮</button>
+        </div>
+
+        <!-- Mini Game Modal -->
+        <div class="game-modal" id="gameModal">
+            <h2 class="game-title">🐱 Whack-a-Mouse! 🐭</h2>
+            <div class="game-area">
+                <div class="mole-grid" id="moleGrid">
+                    <!-- Grid will be generated by JS -->
+                </div>
+            </div>
+            <div class="game-score">Score: <span id="gameScore">0</span></div>
+            <button class="close-game" id="closeGame">Close Game</button>
+        </div>
+    </div>
+
+    <script>
+        // Game State
+        const state = {
+            happiness: 100,
+            hunger: 100,
+            energy: 100,
+            coins: 0,
+            isSleeping: false,
+            isRecording: false,
+            isSpeaking: false,
+            isEating: false,
+            gameActive: false,
+            gameScore: 0,
+            pokeCount: 0,
+            lastPokeTime: 0
+        };
+
+        // DOM Elements
+        const elements = {
+            tomContainer: document.getElementById('tomContainer'),
+            tom: document.getElementById('tom'),
+            face: document.getElementById('face'),
+            mouth: document.getElementById('mouth'),
+            eyeLeft: document.getElementById('eyeLeft'),
+            eyeRight: document.getElementById('eyeRight'),
+            pupilLeft: document.getElementById('pupilLeft'),
+            pupilRight: document.getElementById('pupilRight'),
+            armLeft: document.getElementById('armLeft'),
+            armRight: document.getElementById('armRight'),
+            happinessBar: document.getElementById('happinessBar'),
+            hungerBar: document.getElementById('hungerBar'),
+            energyBar: document.getElementById('energyBar'),
+            coinCount: document.getElementById('coinCount'),
+            speechBubble: document.getElementById('speechBubble'),
+            recordingIndicator: document.getElementById('recordingIndicator'),
+            foodItem: document.getElementById('foodItem'),
+            reactionText: document.getElementById('reactionText'),
+            emotionHearts: document.getElementById('emotionHearts'),
+            emotionAngry: document.getElementById('emotionAngry'),
+            sleepyZ: document.getElementById('sleepyZ'),
+            gameModal: document.getElementById('gameModal'),
+            moleGrid: document.getElementById('moleGrid'),
+            gameScore: document.getElementById('gameScore')
+        };
+
+        // Audio Context for sound effects
+        let audioContext = null;
+
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(frequency, duration, type = 'sine') {
+            initAudio();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.value = frequency;
+            oscillator.type = type;
+
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+
+        function playMeow() {
+            initAudio();
+            // Create a cat-like meow sound
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+
+            osc.connect(gain);
+            gain.connect(audioContext.destination);
+
+            osc.frequency.setValueAtTime(600, audioContext.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(400, audioContext.currentTime + 0.2);
+            osc.frequency.exponentialRampToValueAtTime(300, audioContext.currentTime + 0.4);
+
+            gain.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4);
+
+            osc.start();
+            osc.stop(audioContext.currentTime + 0.4);
+        }
+
+        function playHappySound() {
+            playSound(800, 0.1);
+            setTimeout(() => playSound(1000, 0.1), 100);
+            setTimeout(() => playSound(1200, 0.15), 200);
+        }
+
+        function playAngrySound() {
+            playSound(200, 0.3, 'sawtooth');
+        }
+
+        function playEatSound() {
+            playSound(300, 0.1);
+            setTimeout(() => playSound(350, 0.1), 150);
+        }
+
+        // Speech Recognition & Synthesis
+        let recognition = null;
+        let synthesis = window.speechSynthesis;
+
+        function initSpeechRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.lang = 'en-US';
+
+                recognition.onresult = (event) => {
+                    const transcript = event.results[0][0].transcript;
+                    stopRecording();
+                    repeatSpeech(transcript);
+                };
+
+                recognition.onerror = (event) => {
+                    console.log('Speech recognition error:', event.error);
+                    stopRecording();
+                    showSpeechBubble("I couldn't hear you! Try again?");
+                };
+
+                recognition.onend = () => {
+                    stopRecording();
+                };
+            }
+        }
+
+        function startRecording() {
+            if (!recognition) {
+                showSpeechBubble("Speech not supported in this browser!");
+                return;
+            }
+
+            if (state.isSleeping) {
+                wakeUp();
+                return;
+            }
+
+            state.isRecording = true;
+            elements.recordingIndicator.classList.add('show');
+
+            try {
+                recognition.start();
+            } catch (e) {
+                stopRecording();
+            }
+        }
+
+        function stopRecording() {
+            state.isRecording = false;
+            elements.recordingIndicator.classList.remove('show');
+            try {
+                recognition.stop();
+            } catch (e) {}
+        }
+
+        function repeatSpeech(text) {
+            if (!synthesis) {
+                showSpeechBubble(text);
+                return;
+            }
+
+            // Show what Tom heard
+            showSpeechBubble(text);
+
+            // Create utterance with funny voice
+            const utterance = new SpeechSynthesisUtterance(text);
+
+            // Make voice higher pitched and faster (Tom-like)
+            utterance.pitch = 1.8;
+            utterance.rate = 1.3;
+
+            // Try to find a suitable voice
+            const voices = synthesis.getVoices();
+            const preferredVoice = voices.find(v => v.name.includes('Daniel') || v.name.includes('Google UK English Male'));
+            if (preferredVoice) {
+                utterance.voice = preferredVoice;
+            }
+
+            state.isSpeaking = true;
+            elements.mouth.classList.add('speaking');
+            elements.armRight.classList.add('wave');
+
+            utterance.onend = () => {
+                state.isSpeaking = false;
+                elements.mouth.classList.remove('speaking');
+                elements.armRight.classList.remove('wave');
+            };
+
+            synthesis.speak(utterance);
+            increaseHappiness(5);
+        }
+
+        function showSpeechBubble(text) {
+            elements.speechBubble.textContent = text;
+            elements.speechBubble.classList.add('show');
+
+            setTimeout(() => {
+                elements.speechBubble.classList.remove('show');
+            }, 3000);
+        }
+
+        function showReaction(text, color = '#FF6B6B') {
+            elements.reactionText.textContent = text;
+            elements.reactionText.style.color = color;
+            elements.reactionText.classList.remove('show');
+            void elements.reactionText.offsetWidth; // Trigger reflow
+            elements.reactionText.classList.add('show');
+        }
+
+        // Interaction Functions
+        function petTom() {
+            if (state.isSleeping) {
+                wakeUp();
+                return;
+            }
+
+            elements.tomContainer.classList.remove('pet-animation');
+            void elements.tomContainer.offsetWidth;
+            elements.tomContainer.classList.add('pet-animation');
+
+            elements.face.classList.add('happy');
+            elements.emotionHearts.classList.add('show');
+
+            playHappySound();
+            showReaction('Purrrr! ❤️', '#FF6B9D');
+            increaseHappiness(10);
+
+            setTimeout(() => {
+                elements.face.classList.remove('happy');
+                elements.emotionHearts.classList.remove('show');
+            }, 1000);
+        }
+
+        function pokeTom() {
+            if (state.isSleeping) {
+                wakeUp();
+                return;
+            }
+
+            const now = Date.now();
+            if (now - state.lastPokeTime < 2000) {
+                state.pokeCount++;
+            } else {
+                state.pokeCount = 1;
+            }
+            state.lastPokeTime = now;
+
+            elements.tomContainer.classList.remove('poke-animation');
+            void elements.tomContainer.offsetWidth;
+            elements.tomContainer.classList.add('poke-animation');
+
+            if (state.pokeCount >= 3) {
+                // Tom gets angry
+                elements.face.classList.add('angry');
+                elements.emotionAngry.classList.add('show');
+                playAngrySound();
+                showReaction('Hey! Stop that! 😾', '#FF4444');
+                decreaseHappiness(15);
+                state.pokeCount = 0;
+
+                setTimeout(() => {
+                    elements.face.classList.remove('angry');
+                    elements.emotionAngry.classList.remove('show');
+                }, 2000);
+            } else {
+                playMeow();
+                showReaction('Meow!', '#FFD93D');
+            }
+        }
+
+        function feedTom() {
+            if (state.isSleeping) {
+                wakeUp();
+                return;
+            }
+
+            if (state.isEating) return;
+
+            const foods = ['🍕', '🍔', '🍟', '🌮', '🍣', '🍩', '🍪', '🐟'];
+            const randomFood = foods[Math.floor(Math.random() * foods.length)];
+
+            elements.foodItem.textContent = randomFood;
+            elements.foodItem.style.left = '50%';
+            elements.foodItem.style.transform = 'translateX(-50%)';
+            elements.foodItem.classList.remove('dropping');
+            void elements.foodItem.offsetWidth;
+            elements.foodItem.classList.add('dropping');
+
+            state.isEating = true;
+
+            setTimeout(() => {
+                elements.mouth.classList.add('eating');
+                playEatSound();
+            }, 500);
+
+            setTimeout(() => {
+                elements.mouth.classList.remove('eating');
+                elements.foodItem.classList.remove('dropping');
+                state.isEating = false;
+                increaseHunger(20);
+                increaseHappiness(5);
+                showReaction('Yummy! 😋', '#4ECDC4');
+            }, 1500);
+        }
+
+        function toggleSleep() {
+            if (state.isSleeping) {
+                wakeUp();
+            } else {
+                goToSleep();
+            }
+        }
+
+        function goToSleep() {
+            state.isSleeping = true;
+            elements.eyeLeft.classList.add('closed');
+            elements.eyeRight.classList.add('closed');
+            elements.sleepyZ.classList.add('show');
+            showSpeechBubble('Zzz... Good night! 😴');
+
+            // Start energy regeneration
+            startEnergyRegen();
+        }
+
+        function wakeUp() {
+            state.isSleeping = false;
+            elements.eyeLeft.classList.remove('closed');
+            elements.eyeRight.classList.remove('closed');
+            elements.sleepyZ.classList.remove('show');
+            playMeow();
+            showReaction('Good morning! 🌞', '#FFD93D');
+        }
+
+        let energyRegenInterval = null;
+        function startEnergyRegen() {
+            if (energyRegenInterval) clearInterval(energyRegenInterval);
+
+            energyRegenInterval = setInterval(() => {
+                if (state.isSleeping && state.energy < 100) {
+                    state.energy = Math.min(100, state.energy + 2);
+                    updateBars();
+                } else if (!state.isSleeping) {
+                    clearInterval(energyRegenInterval);
+                }
+            }, 500);
+        }
+
+        // Status Bar Functions
+        function updateBars() {
+            elements.happinessBar.style.width = state.happiness + '%';
+            elements.hungerBar.style.width = state.hunger + '%';
+            elements.energyBar.style.width = state.energy + '%';
+            elements.coinCount.textContent = state.coins;
+
+            // Update Tom's expression based on stats
+            if (state.happiness < 30 || state.hunger < 30) {
+                elements.face.classList.add('sad');
+            } else {
+                elements.face.classList.remove('sad');
+            }
+        }
+
+        function increaseHappiness(amount) {
+            state.happiness = Math.min(100, state.happiness + amount);
+            updateBars();
+        }
+
+        function decreaseHappiness(amount) {
+            state.happiness = Math.max(0, state.happiness - amount);
+            updateBars();
+        }
+
+        function increaseHunger(amount) {
+            state.hunger = Math.min(100, state.hunger + amount);
+            updateBars();
+        }
+
+        // Stat decay over time
+        function startStatDecay() {
+            setInterval(() => {
+                if (!state.isSleeping) {
+                    state.hunger = Math.max(0, state.hunger - 1);
+                    state.energy = Math.max(0, state.energy - 0.5);
+
+                    if (state.hunger < 30 || state.energy < 30) {
+                        state.happiness = Math.max(0, state.happiness - 1);
+                    }
+
+                    updateBars();
+                }
+            }, 3000);
+        }
+
+        // Eye tracking
+        function trackEyes(e) {
+            if (state.isSleeping) return;
+
+            const rect = elements.tom.getBoundingClientRect();
+            const tomCenterX = rect.left + rect.width / 2;
+            const tomCenterY = rect.top + rect.height / 3;
+
+            const angle = Math.atan2(e.clientY - tomCenterY, e.clientX - tomCenterX);
+            const distance = Math.min(5, Math.hypot(e.clientX - tomCenterX, e.clientY - tomCenterY) / 50);
+
+            const offsetX = Math.cos(angle) * distance;
+            const offsetY = Math.sin(angle) * distance;
+
+            elements.pupilLeft.style.transform = `translate(calc(-50% + ${offsetX}px), calc(-50% + ${offsetY}px))`;
+            elements.pupilRight.style.transform = `translate(calc(-50% + ${offsetX}px), calc(-50% + ${offsetY}px))`;
+        }
+
+        // Blinking
+        function startBlinking() {
+            setInterval(() => {
+                if (!state.isSleeping && Math.random() > 0.7) {
+                    elements.eyeLeft.classList.add('blink');
+                    elements.eyeRight.classList.add('blink');
+
+                    setTimeout(() => {
+                        elements.eyeLeft.classList.remove('blink');
+                        elements.eyeRight.classList.remove('blink');
+                    }, 150);
+                }
+            }, 2000);
+        }
+
+        // Mini Game - Whack-a-Mouse
+        let gameInterval = null;
+
+        function startGame() {
+            if (state.isSleeping) {
+                wakeUp();
+                return;
+            }
+
+            state.gameActive = true;
+            state.gameScore = 0;
+            elements.gameScore.textContent = state.gameScore;
+            elements.gameModal.classList.add('show');
+
+            // Create mole grid
+            elements.moleGrid.innerHTML = '';
+            for (let i = 0; i < 9; i++) {
+                const hole = document.createElement('div');
+                hole.className = 'mole-hole';
+                hole.dataset.index = i;
+                hole.addEventListener('click', hitMole);
+                elements.moleGrid.appendChild(hole);
+            }
+
+            // Start spawning moles
+            gameInterval = setInterval(spawnMole, 800);
+
+            // End game after 30 seconds
+            setTimeout(endGame, 30000);
+        }
+
+        function spawnMole() {
+            if (!state.gameActive) return;
+
+            const holes = document.querySelectorAll('.mole-hole');
+            const inactiveHoles = Array.from(holes).filter(h => !h.classList.contains('active'));
+
+            if (inactiveHoles.length > 0) {
+                const randomHole = inactiveHoles[Math.floor(Math.random() * inactiveHoles.length)];
+                randomHole.classList.add('active');
+                randomHole.textContent = '🐭';
+
+                setTimeout(() => {
+                    randomHole.classList.remove('active');
+                    randomHole.textContent = '';
+                }, 1000);
+            }
+        }
+
+        function hitMole(e) {
+            const hole = e.target;
+            if (hole.classList.contains('active')) {
+                hole.classList.remove('active');
+                hole.classList.add('hit');
+                hole.textContent = '💥';
+                state.gameScore += 10;
+                elements.gameScore.textContent = state.gameScore;
+                playSound(600, 0.1);
+
+                setTimeout(() => {
+                    hole.classList.remove('hit');
+                    hole.textContent = '';
+                }, 200);
+            }
+        }
+
+        function endGame() {
+            state.gameActive = false;
+            clearInterval(gameInterval);
+
+            const reward = Math.floor(state.gameScore / 10);
+            state.coins += reward;
+            increaseHappiness(reward);
+            updateBars();
+
+            showSpeechBubble(`Great game! You earned ${reward} coins! 🎉`);
+        }
+
+        function closeGame() {
+            state.gameActive = false;
+            clearInterval(gameInterval);
+            elements.gameModal.classList.remove('show');
+        }
+
+        // Click on Tom directly
+        function handleTomClick(e) {
+            const rect = elements.tom.getBoundingClientRect();
+            const clickY = e.clientY - rect.top;
+            const relativeY = clickY / rect.height;
+
+            if (relativeY < 0.4) {
+                // Clicked on head - pet
+                petTom();
+            } else if (relativeY < 0.7) {
+                // Clicked on body - poke
+                pokeTom();
+            } else {
+                // Clicked on legs - tickle
+                elements.tomContainer.classList.add('happy-dance');
+                playHappySound();
+                showReaction('Hehehe! That tickles! 😂', '#FFD93D');
+                increaseHappiness(5);
+
+                setTimeout(() => {
+                    elements.tomContainer.classList.remove('happy-dance');
+                }, 2000);
+            }
+        }
+
+        // Random idle animations
+        function startIdleAnimations() {
+            setInterval(() => {
+                if (!state.isSleeping && !state.isSpeaking && Math.random() > 0.8) {
+                    const actions = ['wave', 'lookAround', 'meow'];
+                    const action = actions[Math.floor(Math.random() * actions.length)];
+
+                    switch(action) {
+                        case 'wave':
+                            elements.armRight.classList.add('wave');
+                            setTimeout(() => elements.armRight.classList.remove('wave'), 1500);
+                            break;
+                        case 'lookAround':
+                            elements.pupilLeft.style.transform = 'translate(-8px, 0)';
+                            elements.pupilRight.style.transform = 'translate(-8px, 0)';
+                            setTimeout(() => {
+                                elements.pupilLeft.style.transform = 'translate(8px, 0)';
+                                elements.pupilRight.style.transform = 'translate(8px, 0)';
+                            }, 500);
+                            setTimeout(() => {
+                                elements.pupilLeft.style.transform = 'translate(-50%, -50%)';
+                                elements.pupilRight.style.transform = 'translate(-50%, -50%)';
+                            }, 1000);
+                            break;
+                        case 'meow':
+                            playMeow();
+                            elements.mouth.classList.add('speaking');
+                            setTimeout(() => elements.mouth.classList.remove('speaking'), 400);
+                            break;
+                    }
+                }
+            }, 5000);
+        }
+
+        // Initialize
+        function init() {
+            // Initialize speech recognition
+            initSpeechRecognition();
+
+            // Load voices
+            if (synthesis) {
+                synthesis.getVoices();
+                synthesis.onvoiceschanged = () => synthesis.getVoices();
+            }
+
+            // Event Listeners
+            document.getElementById('btnTalk').addEventListener('click', startRecording);
+            document.getElementById('btnFeed').addEventListener('click', feedTom);
+            document.getElementById('btnPet').addEventListener('click', petTom);
+            document.getElementById('btnPoke').addEventListener('click', pokeTom);
+            document.getElementById('btnSleep').addEventListener('click', toggleSleep);
+            document.getElementById('btnGame').addEventListener('click', startGame);
+            document.getElementById('closeGame').addEventListener('click', closeGame);
+
+            elements.tom.addEventListener('click', handleTomClick);
+            document.addEventListener('mousemove', trackEyes);
+
+            // Start background processes
+            startBlinking();
+            startStatDecay();
+            startIdleAnimations();
+
+            // Initial greeting
+            setTimeout(() => {
+                playMeow();
+                showSpeechBubble("Hi! I'm Tom! Click the microphone to talk to me! 🐱");
+            }, 1000);
+        }
+
+        // Start the game
+        window.addEventListener('load', init);
+
+        // Handle visibility change (pause when tab is hidden)
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && state.gameActive) {
+                closeGame();
+            }
+        });
+    </script>
+</body>
+</html>
